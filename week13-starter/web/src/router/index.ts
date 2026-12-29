@@ -1,11 +1,6 @@
 import { createRouter, createWebHistory, type RouterHistory } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import EventsPage from "../pages/EventsPage.vue";
-import LoginPage from "../pages/LoginPage.vue";
-import NewEventPage from "../pages/NewEventPage.vue";
-import EventDetailPage from "../pages/EventDetailPage.vue";
-import MyBookingsPage from "../pages/MyBookingsPage.vue";
-import NotFoundPage from "../pages/NotFoundPage.vue";
 
 declare module "vue-router" {
   interface RouteMeta {
@@ -16,11 +11,26 @@ declare module "vue-router" {
 
 export const routes = [
   { path: "/", name: "events", component: EventsPage },
-  { path: "/login", name: "login", component: LoginPage },
-  { path: "/events/new", name: "event-new", component: NewEventPage, meta: { requiresAuth: true, organiserOnly: true } },
-  { path: "/events/:id(\\d+)", name: "event-detail", component: EventDetailPage, props: true },
-  { path: "/my-bookings", name: "my-bookings", component: MyBookingsPage, meta: { requiresAuth: true } },
-  { path: "/:pathMatch(.*)*", name: "not-found", component: NotFoundPage },
+  { path: "/login", name: "login", component: () => import("../pages/LoginPage.vue") },
+  {
+    path: "/events/new",
+    name: "event-new",
+    component: () => import("../pages/NewEventPage.vue"),
+    meta: { requiresAuth: true, organiserOnly: true },
+  },
+  {
+    path: "/events/:id(\\d+)",
+    name: "event-detail",
+    component: () => import("../pages/EventDetailPage.vue"),
+    props: true,
+  },
+  {
+    path: "/my-bookings",
+    name: "my-bookings",
+    component: () => import("../pages/MyBookingsPage.vue"),
+    meta: { requiresAuth: true },
+  },
+  { path: "/:pathMatch(.*)*", name: "not-found", component: () => import("../pages/NotFoundPage.vue") },
 ];
 
 export function makeRouter(history: RouterHistory = createWebHistory()) {

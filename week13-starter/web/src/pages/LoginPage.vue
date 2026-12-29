@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "../stores/auth";
 import { hasErrors, validateLogin, validateRegister } from "../validation";
@@ -15,6 +15,10 @@ const submitted = ref(false);
 const pending = ref(false);
 const serverError = ref<string | null>(null);
 
+const nameInput = ref<HTMLInputElement | null>(null);
+const emailInput = ref<HTMLInputElement | null>(null);
+const passwordInput = ref<HTMLInputElement | null>(null);
+
 const errors = computed<Record<string, string | undefined>>(() =>
   mode.value === "login" ? validateLogin(form) : validateRegister(form),
 );
@@ -25,10 +29,28 @@ function switchMode() {
   serverError.value = null;
 }
 
+async function focusFirstInvalid() {
+  await nextTick();
+  if (mode.value === "register" && errors.value.name) {
+    nameInput.value?.focus();
+    return;
+  }
+  if (errors.value.email) {
+    emailInput.value?.focus();
+    return;
+  }
+  if (errors.value.password) {
+    passwordInput.value?.focus();
+  }
+}
+
 async function onSubmit() {
   submitted.value = true;
   serverError.value = null;
-  if (hasErrors(errors.value)) return;
+  if (hasErrors(errors.value)) {
+    await focusFirstInvalid();
+    return;
+  }
   pending.value = true;
   try {
     const credentials = { email: form.email.trim(), password: form.password };
@@ -57,27 +79,45 @@ async function onSubmit() {
       <template v-if="mode === 'register'">
         <label>
           Name
-          <input v-model="form.name" name="name" autocomplete="name" />
+          <input
+            ref="nameInput"
+            v-model="form.name"
+            name="name"
+            autocomplete="name"
+            :aria-invalid="submitted && !!errors.name ? 'true' : undefined"
+            :aria-describedby="submitted && errors.name ? 'name-error' : undefined"
+          />
         </label>
-        <p v-if="submitted && errors.name" class="error">{{ errors.name }}</p>
+        <p v-if="submitted && errors.name" id="name-error" class="error" role="alert">{{ errors.name }}</p>
       </template>
 
       <label>
         Email
-        <input v-model="form.email" name="email" type="email" autocomplete="email" />
+        <input
+          ref="emailInput"
+          v-model="form.email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          :aria-invalid="submitted && !!errors.email ? 'true' : undefined"
+          :aria-describedby="submitted && errors.email ? 'email-error' : undefined"
+        />
       </label>
-      <p v-if="submitted && errors.email" class="error">{{ errors.email }}</p>
+      <p v-if="submitted && errors.email" id="email-error" class="error" role="alert">{{ errors.email }}</p>
 
       <label>
         Password
         <input
+          ref="passwordInput"
           v-model="form.password"
           name="password"
           type="password"
           :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
+          :aria-invalid="submitted && !!errors.password ? 'true' : undefined"
+          :aria-describedby="submitted && errors.password ? 'password-error' : undefined"
         />
       </label>
-      <p v-if="submitted && errors.password" class="error">{{ errors.password }}</p>
+      <p v-if="submitted && errors.password" id="password-error" class="error" role="alert">{{ errors.password }}</p>
 
       <button type="submit" :disabled="pending">
         {{ pending ? "Please wait..." : mode === "login" ? "Log in" : "Create account" }}

@@ -1,51 +1,51 @@
 # Week 13 Numbers — Campus Events
 
-## Part A: Baseline Measurements (Before Fixes)
+## Part A: Baseline Measurements (Before vs. After Fixes)
 
 ### Lighthouse — List Page (`/`)
 *(Navigation, Desktop)*
 
 | Metric | Before | After |
 | :--- | :--- | :--- |
-| Performance | 93 | |
-| Accessibility | 84 | |
-| Best Practices | 96 | |
-| SEO | 75 | |
-| FCP | 0.2 s | |
-| LCP | 1.8 s | |
-| TBT | 0 ms | |
-| CLS | 0.031 | |
-| Speed Index | 0.2 s | |
+| Performance | 93 | 92 |
+| Accessibility | 84 | 100 |
+| Best Practices | 96 | 96 |
+| SEO | 75 | 100 |
+| FCP | 0.2 s | 0.2 s |
+| LCP | 1.8 s | 1.8 s |
+| TBT | 0 ms | 0 ms |
+| CLS | 0.031 | 0 |
+| Speed Index | 0.2 s | 0.2 s |
 
 ### Lighthouse — Event Detail Page (`/events/2`)
 *(Navigation, Desktop)*
 
 | Metric | Before | After |
 | :--- | :--- | :--- |
-| Performance | 100 | |
-| Accessibility | 95 | |
-| Best Practices | 96 | |
-| SEO | 82 | |
-| FCP | 0.2 s | |
-| LCP | 0.5 s | |
-| TBT | 0 ms | |
-| CLS | 0 | |
-| Speed Index | 0.2 s | |
+| Performance | 100 | 100 |
+| Accessibility | 95 | 95 |
+| Best Practices | 96 | 96 |
+| SEO | 82 | 100 |
+| FCP | 0.2 s | 0.2 s |
+| LCP | 0.5 s | 0.5 s |
+| TBT | 0 ms | 0 ms |
+| CLS | 0 | 0 |
+| Speed Index | 0.2 s | 0.2 s |
 
 ### Lighthouse — My Bookings (`/my-bookings`)
 *(Navigation, Desktop — Extra Baseline Run)*
 
 | Metric | Before | After |
 | :--- | :--- | :--- |
-| Performance | 91 | |
-| Accessibility | 95 | |
-| Best Practices | 96 | |
-| SEO | 82 | |
-| FCP | 0.2 s | |
-| LCP | 0.2 s | |
-| TBT | 0 ms | |
-| CLS | 0 | |
-| Speed Index | 4.7 s | |
+| Performance | 91 | 100 |
+| Accessibility | 95 | 96 |
+| Best Practices | 96 | 96 |
+| SEO | 82 | 100 |
+| FCP | 0.2 s | 0.2 s |
+| LCP | 0.2 s | 0.5 s |
+| TBT | 0 ms | 0 ms |
+| CLS | 0 | 0 |
+| Speed Index | 4.7 s | 0.2 s |
 
 ### Build & Network (Before)
 - **Main JS bundle (`dist/assets/index-aNYgVi_X.js`):** 162.22 kB raw / 58.14 kB gzip
@@ -105,13 +105,15 @@ A student on a mobile phone with a weak connection can experience much slower pe
 
 ## Part C: Web Audit Findings & Fixes (W1–W8)
 
+- **Test suite status:** `71 / 71` Vitest tests passing (including all `tests/a11y.test.ts` axe & keyboard checks, run with `NODE_OPTIONS="--localstorage-file=/tmp/vitest-localstorage" npm test`).
+
 | ID | Issue Found | Tool(s) | Fix Applied |
 | :--- | :--- | :--- | :--- |
-| W1 | | | |
-| W2 | | | |
-| W3 | | | |
-| W4 | | | |
-| W5 | | | |
-| W6 | | | |
-| W7 | | | |
-| W8 | | | |
+| W1 | Card images lacked `alt` text, `loading="lazy"`, and explicit dimensions (`width`/`height` / `aspect-ratio`), risking CLS and wasted bandwidth. | `a11y.test.ts` (axe `image-alt`), Lighthouse | Added `:alt="event.title"`, `loading="lazy"`, `width="640"`, `height="360"`, and `aspect-ratio: 16 / 9` in `EventCard.vue` (and updated `EventDetailPage.vue` image attributes). |
+| W2 | Event card headings used `<h4>` inside `<article>`, skipping heading levels from the page's `<h1>`. | `a11y.test.ts` (axe `heading-order`) | Changed the card title heading from `<h4>` to `<h2>` in `EventCard.vue`. |
+| W3 | Notification toast `.close` button had no discernible text for screen readers. | `a11y.test.ts` (axe `button-name`) | Added `aria-label="Close"` to the `.close` button in `NotificationToasts.vue`. |
+| W4 | `index.html` lacked `lang="en"` and `<meta name="description">`; `public/robots.txt` was missing. | `a11y.test.ts`, Lighthouse | Added `<html lang="en">` and `<meta name="description" ...>` in `web/index.html`, and created `web/public/robots.txt` (`User-agent: *` / `Allow: /`). |
+| W5 | First Tab stop was not a skip link to `#main`, and `<main>` lacked `id="main"` / `tabindex="-1"`. | `a11y.test.ts` (keyboard check) | Added `<a href="#main" class="skip-link">Skip to main content</a>` and `<main id="main" tabindex="-1">` in `App.vue`. |
+| W6 | Route changes did not update `document.title` or focus the destination page's `<h1>` (and detail pages did not show the event title). | `a11y.test.ts` (focus & title checks) | Added route title mapping and async `nextTick`/retry focus on `main h1` in `App.vue`, plus dynamic `${event.title} · Campus Events` in `EventDetailPage.vue`. |
+| W7 | Invalid form fields lacked `aria-invalid`, `aria-describedby`, and focus on the first invalid input after submit. | `a11y.test.ts` (form validation check) | Added `aria-invalid`, `aria-describedby` linked to error `<p id="...">`, and `focusFirstInvalid()` in `LoginPage.vue`. |
+| W8 | Secondary routes were eagerly imported in the main bundle instead of lazy-loaded. | `a11y.test.ts` (bundle split check) | Converted non-primary routes in `src/router/index.ts` to dynamic `() => import(...)` while keeping `EventsPage` eager. |

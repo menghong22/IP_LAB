@@ -29,6 +29,16 @@ const left = computed(() => (event.value ? seatsLeft(event.value) : 0));
 // Only the event's own organiser sees the upload control (the API checks again)
 const isOwner = computed(() => !!event.value && auth.user?.id === event.value.organiserId);
 
+watch(
+  () => event.value?.title,
+  title => {
+    if (title) {
+      document.title = `${title} · Campus Events`;
+    }
+  },
+  { immediate: true },
+);
+
 async function load() {
   loadError.value = null;
   try {
@@ -62,7 +72,15 @@ async function onBook(input: BookingInput) {
   <StatusMessage v-else-if="!event" kind="loading" />
   <article v-else class="detail">
     <p class="category">{{ event.category }}</p>
-    <img v-if="event.imageUrl" :src="apiUrl(event.imageUrl)" alt="" class="picture" width="800" height="400" />
+    <img
+      v-if="event.imageUrl"
+      :src="apiUrl(event.imageUrl)"
+      :alt="event.title"
+      loading="lazy"
+      class="picture"
+      width="800"
+      height="400"
+    />
     <h1>{{ event.title }}</h1>
     <p class="meta">{{ formatDate(event.startsAt) }} · {{ event.location }}</p>
     <!-- {{ }} always shows text, never HTML. pre-line keeps the organiser's line breaks
